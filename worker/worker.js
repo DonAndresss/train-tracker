@@ -1,20 +1,5 @@
-// Relais Mes Trains (Cloudflare Worker).
-// Rôle : garder la clé PRIM secrète, n'autoriser que 3 appels précis, mettre les réponses en cache quelques secondes.
-//
-// Variables (Cloudflare > Worker > Settings > Variables) :
-//   PRIM_API_KEY     secret : la clé PRIM (jamais dans le code ni dans le dépôt)
-//   ALLOWED_ORIGINS  texte  : adresses autorisées, séparées par des virgules (ex. https://moncompte.github.io,http://127.0.0.1:8080)
-//
-// Routes :
-// Les gares sont désignées par leur identifiant de zone de correspondance (ex. 66858 Cergy Saint-Christophe, 71517 La Défense).
-//   GET /departures?stop=66858                                   prochains passages (temps réel)
-//   GET /journeys?from=66858&to=71517&datetime=20261222T090000&represents=departure|arrival&count=7   horaires prévus
-//   GET /disruptions?line=C01742                                 perturbations d'une ligne
-//   GET /places?q=Houilles                                       recherche de gare (pour retrouver un identifiant)
-//   GET /health                                                  vérifie que PRIM répond (pour la surveillance)
-
 const PRIM = 'https://prim.iledefrance-mobilites.fr/marketplace';
-const LINES = ['C01742', 'C01740']; // RER A, ligne L
+const LINES = ['C01742', 'C01740'];
 const STOP = /^\d{3,7}$/;
 const DATETIME = /^\d{8}T\d{6}$/;
 
@@ -36,7 +21,6 @@ export default {
       return reply({ ok: res.ok, status: res.status }, res.ok ? 200 : 502, {});
     }
 
-    // Les routes de données ne répondent qu'à l'app (adresse autorisée).
     if (!cors['Access-Control-Allow-Origin']) return reply({ error: 'origin' }, 403, {});
 
     const q = url.searchParams;
@@ -57,7 +41,7 @@ export default {
         return reply({ error: 'params' }, 400, cors);
       }
       const p = new URLSearchParams({
-        from: `stop_area:IDFM:${from}`, // identifiant de zone de correspondance (champ "nav" de stations.json)
+        from: `stop_area:IDFM:${from}`,
         to: `stop_area:IDFM:${to}`,
         datetime, datetime_represents: represents, count: String(count),
         max_nb_transfers: '0', data_freshness: 'base_schedule',
@@ -71,7 +55,6 @@ export default {
       target = `${PRIM}/v2/navitia/line_reports/lines/${encodeURIComponent(`line:IDFM:${line}`)}/line_reports`;
       ttl = 60;
     } else if (url.pathname === '/places') {
-      // Recherche de gares (sert à retrouver les identifiants du calculateur d'itinéraires).
       const text = q.get('q') || '';
       if (!/^[\p{L}\d' -]{2,50}$/u.test(text)) return reply({ error: 'q' }, 400, cors);
       const p = new URLSearchParams({ q: text, 'type[]': 'stop_area', count: '5' });
@@ -89,7 +72,6 @@ export default {
   },
 };
 
-// Appel PRIM avec cache Cloudflare (la clé n'entre pas dans la clé de cache).
 async function primFetch(target, ttl, env, ctx) {
   const cache = caches.default;
   const key = new Request(target);
