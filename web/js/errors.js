@@ -1,5 +1,3 @@
-// Erreur commune aux sources de données (réelle ou fictive).
-// kind : 'network' (pas de connexion), 'auth' (clé refusée), 'http' (autre code), 'format' (réponse inattendue)
 export class ApiError extends Error {
   constructor(kind, detail = '') {
     super(detail || kind);

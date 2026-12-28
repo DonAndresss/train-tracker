@@ -1,9 +1,6 @@
-// Données fictives : même interface que la source réelle (api.js), pour tester sans clé ni réseau.
-// Les tracés sont réalistes (ordre des gares), les horaires et fréquences sont inventés.
 import { ApiError } from './errors.js';
 import { clock } from './clock.js';
 
-// [identifiant de gare, minutes depuis la gare précédente]
 const A_WEST = {
   cergy: [['43104', 0], ['47897', 3], ['44559', 3], ['47879', 3], ['43114', 3], ['46647', 4], ['473109', 4], ['43191', 3], ['43082', 3], ['43170', 4], ['43169', 3]],
   poissy: [['47874', 0], ['47915', 4], ['473109', 4], ['43191', 3], ['43082', 3], ['43170', 4], ['43169', 3]],
@@ -35,7 +32,6 @@ const SERVICES = [
   { line: 'L', path: L.nanterre, h: 15, p: 3 },
 ];
 
-// Chaque service circule dans les deux sens. On précalcule les minutes cumulées par gare.
 const RUNS = [];
 for (const s of SERVICES) {
   let t = 0;
@@ -46,14 +42,13 @@ for (const s of SERVICES) {
   RUNS.push({ line: s.line, h: s.h, p: s.p + 5, stops: new Map(rev), end: rev[rev.length - 1][0] });
 }
 
-const FIRST = 330;  // 05:30, premier départ de terminus
-const LAST = 1485;  // 00:45, dernier départ de terminus
+const FIRST = 330;
+const LAST = 1485;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const midnight = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const minutesOf = (d) => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 
-// Tous les trains directs de o vers d pour le jour de `day`, avec retards et suppressions selon le scénario.
 function trainsFor(o, d, day, scenario, realtimeWindow) {
   const base = midnight(day).getTime();
   const weekend = [0, 6].includes(day.getDay());
@@ -98,7 +93,7 @@ export function createMockApi(scenario, stationName) {
       if (scenario === 'fin') return [];
       const now = clock();
       return named(trainsFor(o, d, new Date(clock()), scenario, true)
-        .filter((t) => (t.cancelled ? t.depPlanned : t.dep) >= now - 30000 && t.dep - now <= 90 * 60000) // horizon temps réel ≈ 1 h 30
+        .filter((t) => (t.cancelled ? t.depPlanned : t.dep) >= now - 30000 && t.dep - now <= 90 * 60000)
         .slice(0, 8));
     },
 

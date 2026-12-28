@@ -1,4 +1,3 @@
-// Mes Trains : écran unique (favoris, trajet, Maintenant / Plus tard, liste des trains).
 import { CONFIG } from './config.js';
 import { createApi } from './api.js';
 import { errorText } from './errors.js';
@@ -12,13 +11,11 @@ const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 
-// ---------- Source de données ----------
 const params = new URLSearchParams(location.search);
 let source = params.get('source') || CONFIG.dataSource;
 if (source === 'live' && !CONFIG.relayUrl) source = 'mock';
 const scenario = params.get('scenario') || CONFIG.mockScenario;
 
-// ---------- État ----------
 const S = {
   stations: [], byId: new Map(),
   o: null, d: null,
@@ -38,12 +35,11 @@ const commonLines = () => {
 };
 const eveningReturn = () => { const n = new Date(clock()); return n.getDay() >= 1 && n.getDay() <= 5 && n.getHours() >= 14; };
 
-// ---------- Dernières données (affichées au démarrage hors connexion) ----------
 const LAST_KEY = 'mestrains.dernier.v1';
 function saveLast() {
   if (S.mode !== 'now' || !S.fetchedAt) return;
   const rows = S.rows.map((r) => ({ ...r, depPlanned: +r.depPlanned, dep: +r.dep, arr: r.arr ? +r.arr : null }));
-  try { localStorage.setItem(LAST_KEY, JSON.stringify({ o: S.o, d: S.d, at: +S.fetchedAt, rows })); } catch { /* ignoré */ }
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ o: S.o, d: S.d, at: +S.fetchedAt, rows })); } catch {}
 }
 function restoreLast() {
   try {
@@ -52,10 +48,9 @@ function restoreLast() {
     S.rows = v.rows.map((r) => ({ ...r, depPlanned: new Date(r.depPlanned), dep: new Date(r.dep), arr: r.arr ? new Date(r.arr) : null }));
     S.fetchedAt = new Date(v.at);
     S.firstLoad = false;
-  } catch { /* ignoré */ }
+  } catch {}
 }
 
-// ---------- Chargement ----------
 function planDate() {
   const [h, m] = (S.planTime || '08:00').split(':').map(Number);
   const d = new Date(clock()); d.setDate(d.getDate() + S.dayOff); d.setHours(h || 0, m || 0, 0, 0);
@@ -95,7 +90,6 @@ async function load() {
   render();
 }
 
-// Changement de trajet ou de mode : on repart d'une liste vide (les anciens horaires ne correspondent plus).
 function reload() {
   S.seq++;
   S.rows = []; S.disruptions = []; S.nextFirst = null; S.error = null; S.fetchedAt = null;
@@ -107,7 +101,6 @@ function reload() {
 
 function setTrip(o, d) { S.o = o; S.d = d; reload(); }
 
-// ---------- Affichage ----------
 function render() { renderTop(); renderList(); }
 
 function renderTop() {
@@ -174,13 +167,11 @@ function renderList() {
   const now = clock();
   const list = $('#list');
 
-  // Titre de la liste
   if (S.mode === 'plan') {
     const d = planDate();
     $('#listTitle').textContent = `${dayWord(d).replace(/^./, (c) => c.toUpperCase())} · ${S.when === 'arrive' ? 'arrivée avant' : 'départ après'} ${hm(d)}`;
   } else $('#listTitle').textContent = 'Prochains départs';
 
-  // Lignes visibles (hors trains déjà partis)
   let rows = S.mode === 'now' ? S.rows.filter((r) => (r.cancelled ? r.depPlanned : r.dep) >= now - 30000) : S.rows;
   const lines = [...new Set(rows.map((r) => r.line))].sort();
   if (!lines.includes(S.line)) S.line = 'all';
@@ -190,9 +181,6 @@ function renderList() {
     : '';
   if (S.line !== 'all') rows = rows.filter((r) => r.line === S.line);
 
-  // Bandeau de perturbation (seulement s'il y en a une, en mode Maintenant)
-  // Seulement pour les lignes qui font vraiment le trajet (ex. pas la ligne L entre Cergy et La Défense),
-  // et un seul bandeau par ligne : le plus grave (le détail complet est derrière « Plus d'informations »).
   const serving = lines.length ? lines : S.nextFirst ? [S.nextFirst.line] : commonLines();
   const dis = S.mode !== 'now' ? [] : serving
     .filter((l) => S.line === 'all' || l === S.line)
@@ -213,14 +201,12 @@ function renderList() {
     </div>`;
   }).join('');
 
-  // Bandeau gris : mise à jour impossible, on garde les derniers horaires
   const status = $('#status');
   if (S.error && !S.firstLoad && S.fetchedAt) {
     status.hidden = false;
     status.textContent = (S.error.kind === 'network' ? 'Hors connexion' : 'Mise à jour impossible') + ' · horaires de ' + hm(S.fetchedAt);
   } else status.hidden = true;
 
-  // Contenu
   if (S.o === S.d) { list.innerHTML = empty('Choisissez deux gares différentes.'); return; }
   if (!commonLines().length) { list.innerHTML = empty('Pas de train direct entre ces gares.', 'Les trajets avec correspondance ne sont pas gérés.'); return; }
   if (S.firstLoad && S.loading) { list.innerHTML = '<div class="card" aria-label="Chargement">' + '<div class="skel"></div>'.repeat(5) + '</div>'; return; }
@@ -234,7 +220,6 @@ function renderList() {
   list.innerHTML = '<div class="card">' + rows.slice(0, 7).map((r) => rowHtml(r, now)).join('') + '</div>';
 }
 
-// ---------- Panneau « Autre trajet » ----------
 function renderSheet() {
   $('#pickO').textContent = nameOf(S.o);
   $('#pickD').textContent = nameOf(S.d);
@@ -266,7 +251,6 @@ function openSheet() {
 }
 function closeSheet() { $('#sheet').hidden = true; }
 
-// ---------- Événements ----------
 function bind() {
   $('#refresh').addEventListener('click', () => load());
   $('#swap').addEventListener('click', () => setTrip(S.d, S.o));
@@ -321,7 +305,6 @@ function bind() {
     renderSheet(); renderTop();
   });
 
-  // Actualisation : toutes les 30 s en mode Maintenant, uniquement app visible.
   setInterval(() => {
     if (document.hidden) return;
     const due = S.mode === 'now' && !S.loading && (!S.fetchedAt || clock() - S.fetchedAt >= CONFIG.refreshSeconds * 1000);
@@ -344,7 +327,6 @@ function fillPlanControls() {
   $('#time').value = S.planTime;
 }
 
-// ---------- Démarrage ----------
 async function start() {
   try {
     S.stations = await (await fetch('stations.json')).json();
