@@ -1,6 +1,3 @@
-// Service worker minimal : l'app s'ouvre même sans réseau (fichiers de l'app en cache).
-// Stratégie « réseau d'abord » : une nouvelle version en ligne est prise immédiatement.
-// Changer VERSION à chaque mise en ligne qui modifie la liste ci-dessous.
 const VERSION = 'mestrains-v3';
 const SHELL = [
   './', 'index.html', 'styles.css', 'stations.json', 'manifest.webmanifest',
@@ -20,7 +17,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // le relais n'est jamais mis en cache ici
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
