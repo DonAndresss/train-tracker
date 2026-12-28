@@ -1,6 +1,3 @@
-# Vérifie chaque lundi que le relais et l'API PRIM répondent.
-# En cas d'échec, GitHub envoie un e-mail au propriétaire du dépôt.
-# Réglage : Settings > Secrets and variables > Actions > Variables > RELAY_URL (adresse du relais, sans / final).
 name: Vérification hebdomadaire
 
 on:
