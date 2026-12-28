@@ -1,40 +1,28 @@
-"""Génère l'icône de Mes Trains (train vu de côté, blanc sur bleu PayPal) en SVG et en PNG.
-
-Usage : py tools/make_icons.py            -> écrit web/icons/icon.svg et icon-{32,180,192,512,1024}.png
-        py tools/make_icons.py apercu.png -> écrit seulement une planche d'aperçu (nouveau / ancien bleu)
-Nécessite Pillow (pip install pillow). Le dessin est défini une seule fois, dans un carré de 1024.
-"""
 import math
 import os
 import sys
 
 from PIL import Image, ImageDraw
 
-BLUE = '#002991'   # bleu du logo PayPal actuel (relevé sur paypal.com, déc. 2026)
+BLUE = '#002991'
 WHITE = '#ffffff'
 S = 1024
 
-# Formes, dans l'ordre de dessin : (type, couleur, données)
 BODY = 'M 250 400 L 640 400 C 760 400 850 470 905 590 Q 915 640 865 640 L 250 640 Q 220 640 220 610 L 220 430 Q 220 400 250 400 Z'
 WINDSHIELD = 'M 650 440 L 700 440 C 760 442 805 470 832 510 L 650 510 Q 640 510 640 500 L 640 450 Q 640 440 650 440 Z'
 SHAPES = [
-    # traits de vitesse
     ('rect', WHITE, (110, 448, 190, 470, 11)),
     ('rect', WHITE, (70, 518, 190, 540, 11)),
     ('rect', WHITE, (120, 588, 190, 610, 11)),
-    # pantographe
     ('line', WHITE, ((480, 380), (448, 322), (505, 282), 22)),
     ('line', WHITE, ((425, 282), (575, 282), 22)),
     ('rect', WHITE, (430, 372, 530, 408, 10)),
-    # caisse
     ('path', WHITE, BODY),
-    # fenêtres, pare-brise, bande (découpes)
     ('rect', BLUE, (272, 440, 362, 505, 14)),
     ('rect', BLUE, (392, 440, 482, 505, 14)),
     ('rect', BLUE, (512, 440, 602, 505, 14)),
     ('path', BLUE, WINDSHIELD),
     ('rect', BLUE, (220, 558, 960, 576, 0)),
-    # roues et rail
     ('circle', WHITE, (320, 672, 34)),
     ('circle', WHITE, (405, 672, 34)),
     ('circle', WHITE, (690, 672, 34)),
@@ -44,7 +32,6 @@ SHAPES = [
 
 
 def path_points(d, steps=40):
-    """Convertit un chemin SVG simple (M, L, C, Q, Z en absolu) en liste de points."""
     t = d.split()
     pts, i, cur = [], 0, (0.0, 0.0)
     while i < len(t):
@@ -93,10 +80,10 @@ def render(size, blue=BLUE, rounded=False):
             *pts, w = data
             pts = [(x * f, y * f) for x, y in pts]
             dr.line(pts, fill=color, width=round(w * f), joint='curve')
-            for x, y in (pts[0], pts[-1]):  # bouts arrondis
+            for x, y in (pts[0], pts[-1]):
                 dr.ellipse([x - w * f / 2, y - w * f / 2, x + w * f / 2, y + w * f / 2], fill=color)
     img = img.resize((size, size), Image.LANCZOS)
-    if rounded:  # aperçu façon écran d'accueil iPhone
+    if rounded:
         mask = Image.new('L', (size * k, size * k), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * k - 1, size * k - 1], radius=size * k * 0.225, fill=255)
         img.putalpha(mask.resize((size, size), Image.LANCZOS))
@@ -123,7 +110,6 @@ def svg():
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
     if len(sys.argv) > 1:
-        # Planche d'aperçu : nouveau bleu / ancien bleu, taille écran d'accueil et petite taille
         sheet = Image.new('RGBA', (760, 420), '#f2f4f7')
         for col, (blue, x) in enumerate(((BLUE, 40), ('#003087', 400))):
             sheet.alpha_composite(render(300, blue, rounded=True), (x, 30))

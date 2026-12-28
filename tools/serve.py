@@ -1,7 +1,3 @@
-"""Serveur local de développement : sert le dossier web/ sur http://127.0.0.1:8080 sans cache navigateur.
-
-Usage :  py tools/serve.py        (depuis le dossier mes-trains)
-"""
 import functools
 import http.server
 import pathlib
